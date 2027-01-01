@@ -18,18 +18,23 @@
     Newer 32-bit runtime libraries for Objects in Space 1.0.8.
     15 libraries, checked by SHA256, installed in one pass.
 ---------------------------------------------------------------
-UPDATED: FMOD 2.03.16 (requires ois-patcher FMOD shim for audio),
-         SQLite 3.55.0, cURL 8.24.0 (Schannel), zlib 1.4, and
-         mpg123 1.34.1 (all 32-bit MSVC builds).
+IMPORTANT: You MUST install this pack using ois-patcher
+           (v0.4.3-PR_0.1 or newer). FMOD 2.03.16 changed
+           FMOD_System_Create, and without ois-patcher's runtime
+           shim the game will have no audio.
+---------------------------------------------------------------
+UPDATED: FMOD 2.03.16, SQLite 3.55.0, cURL 8.24.0 (Schannel),
+         zlib 1.4, mpg123 1.34.1, and libwebsockets 5.1.0
+         (static Schannel + 14-function ABI shim, no OpenSSL).
 UPDATED: Added make_manifest.sh for Linux/macOS and refreshed
          README.md and SECURITY.md.
 ---------------------------------------------------------------
   LIBRARY VERSIONS IN THIS RELEASE
     cURL      8.24.0 (Schannel)   SQLite     3.55.0
-    OpenSSL   1.1.1zh (websockets only, see SECURITY.md)
+    OpenSSL   1.1.1zh (no longer imported by websockets or cURL)
     zlib      1.4          libtiff    4.7.2      vorbis  1.3.7
     mpg123    1.34.1       OpenAL     1.25.2     FMOD    2.03.16
-    libwebsockets 2.4.2 - newest drop-in ABI compatible build.
+    libwebsockets 5.1.0 (Schannel + ABI shim, no OpenSSL)
 ===============================================================
   See SECURITY.md for details and INSTALL.md for setup notes.
   Report issues on GitHub or the Steam discussion thread.

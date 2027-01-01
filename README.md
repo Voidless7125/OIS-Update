@@ -2,15 +2,15 @@
 
 A community-maintained set of newer 32-bit DLLs for *Objects in Space*. The game shipped in 2018 with older runtime libraries, and this pack swaps in newer, cleaner builds where we can — without needing the game's source code.
 
-> **Tip:** The easiest way to install these is through [**ois-patcher**](https://github.com/l33way/ois-patcher) (or the [pre-release fork](https://github.com/Voidless7125/ois-patcher)), which applies these DLLs alongside the bugfixes, backs up your originals, and lets you undo everything anytime.
+> **Important — `ois-patcher` is required:** You **must** install this pack with [**ois-patcher**](https://github.com/l33way/ois-patcher) (or the [pre-release fork](https://github.com/Voidless7125/ois-patcher), `v0.4.3-PR_0.1+`). **FMOD 2.03.16** changed the signature of `FMOD_System_Create`, and without `ois-patcher`'s runtime shim the game will launch with **no audio**.
 
 ---
 
 ## What's Inside
 
-- Newer 32-bit builds of **FMOD (2.03.16)**, **SQLite (3.55.0)**, **cURL (8.24.0, Schannel)**, **zlib (1.4)**, **OpenAL Soft (1.25.2)**, **libtiff (4.7.2)**, **libmpg123 (1.34.1)**, **libvorbis (1.3.7)**, and **libwebsockets (2.4.2)**.
-- **No extra MinGW runtime clutter:** `libcurl.dll` is built against Windows' built-in TLS (Schannel), so the 10 extra MinGW/OpenSSL DLLs from older releases are gone.
-- **Note on FMOD 2.03.16:** FMOD 2.02+ changed `FMOD_System_Create` to take a `headerversion` argument. If you're using `ois-patcher` (v0.4.3-PR_0.1+), its runtime shim handles this automatically so audio works right out of the box!
+- Newer 32-bit builds of **FMOD (2.03.16)**, **SQLite (3.55.0)**, **cURL (8.24.0, Schannel)**, **zlib (1.4)**, **OpenAL Soft (1.25.2)**, **libtiff (4.7.2)**, **libmpg123 (1.34.1)**, **libvorbis (1.3.7)**, and **libwebsockets (5.1.0, Schannel + ABI shim)**.
+- **No extra MinGW or OpenSSL runtime dependencies:** Both `libcurl.dll` and `websockets.dll` are built against Windows' built-in TLS (Schannel), so neither pulls in MinGW DLLs or OpenSSL.
+- **Note on FMOD 2.03.16:** Requires `ois-patcher` (`v0.4.3-PR_0.1+`) for its automatic `FMOD_System_Create` runtime shim.
 - Every file is checked against `manifest.txt` (SHA-256) before and after copying.
 
 See [SECURITY.md](SECURITY.md) for the full version table and notes on what's included or left alone.
