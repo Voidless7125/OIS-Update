@@ -142,6 +142,10 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release `
             -DDISABLE_WERROR=ON `
             -DCMAKE_C_FLAGS="/wd4018" `
+            -DLWS_WITH_SSL=ON `
+            -DLWS_WITH_SCHANNEL=ON `
+            -DLWS_WITH_GNUTLS=OFF `
+            -DLWS_WITH_MBEDTLS=OFF `
             -DLWS_WITH_STATIC=ON `
             -DLWS_WITH_SHARED=OFF `
             -DLWS_WITH_ZLIB=OFF `
