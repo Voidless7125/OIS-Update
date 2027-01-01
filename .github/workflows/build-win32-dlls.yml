@@ -169,7 +169,7 @@ jobs:
             "websockets_shim/websockets_shim.c" `
             /Fe:"out/websockets.dll" `
             /link /DEF:"websockets_shim/websockets_shim.def" `
-            "$($lib.FullName)" ws2_32.lib iphlpapi.lib crypt32.lib secur32.lib bcrypt.lib ncrypt.lib
+            "$($lib.FullName)" ws2_32.lib iphlpapi.lib crypt32.lib secur32.lib bcrypt.lib ncrypt.lib advapi32.lib dbghelp.lib
           if ($LASTEXITCODE -ne 0) { throw "websockets.dll shim compile/link failed" }
           Write-Host "Built out/websockets.dll (libwebsockets $tag + Schannel + ABI shim, no OpenSSL)"
 
