@@ -36,22 +36,38 @@ jobs:
         run: |
           $ver = "${{ inputs.zlib_version }}"
           $url = "https://zlib.net/zlib-$ver.tar.gz"
-          Invoke-WebRequest -Uri $url -OutFile "build/zlib.tar.gz"
+          curl.exe -fsSL -o "build/zlib.tar.gz" $url
           tar -xzf "build/zlib.tar.gz" -C build
           $src = Resolve-Path "build/zlib-$ver"
+          # zlib 1.4 sets OUTPUT_NAME to libz on MSVC, but libcocos2d.dll expects zlib1.dll.
+          # Patch it before configuring so the DLL's internal name and import lib both use zlib1.
+          $cmakeLists = Join-Path $src "CMakeLists.txt"
+          $content = Get-Content $cmakeLists -Raw
+          if ($content -match "OUTPUT_NAME libz") {
+            $content = $content -replace "OUTPUT_NAME libz", "OUTPUT_NAME zlib1"
+            Set-Content $cmakeLists $content -NoNewline
+          }
           cmake -S $src -B build/zlib-build -G Ninja `
             -DCMAKE_BUILD_TYPE=Release `
             -DBUILD_SHARED_LIBS=ON `
-            -DZLIB_BUILD_EXAMPLES=OFF `
+            -DZLIB_BUILD_TESTING=OFF `
+            -DZLIB_BUILD_STATIC=OFF `
             -DCMAKE_SHARED_LIBRARY_PREFIX="" `
             -DCMAKE_INSTALL_PREFIX="$PWD/build/zlib-inst"
           cmake --build build/zlib-build --config Release
           cmake --install build/zlib-build --config Release
-          $dll = Get-ChildItem -Path build/zlib-build, build/zlib-inst -Recurse -Filter "*.dll" | Select-Object -First 1
+          $dll = Get-ChildItem -Path build/zlib-inst/bin -Filter "zlib1.dll" | Select-Object -First 1
+          if (-not $dll) {
+            $dll = Get-ChildItem -Path build/zlib-build, build/zlib-inst -Recurse -Filter "*.dll" | Select-Object -First 1
+          }
           if (-not $dll) { throw "zlib DLL not produced" }
+          if ($dll.Name -ne "zlib1.dll") { throw "Expected zlib1.dll, got $($dll.Name)" }
           Copy-Item $dll.FullName "out/zlib1.dll" -Force
-          $lib = Get-ChildItem -Path build/zlib-build, build/zlib-inst -Recurse -Filter "*.lib" |
-            Where-Object { $_.Name -notmatch "static" } | Select-Object -First 1
+          $lib = Get-ChildItem -Path build/zlib-inst/lib -Filter "zlib1.lib" | Select-Object -First 1
+          if (-not $lib) {
+            $lib = Get-ChildItem -Path build/zlib-build, build/zlib-inst -Recurse -Filter "*.lib" |
+              Where-Object { $_.Name -notmatch "static" } | Select-Object -First 1
+          }
           if (-not $lib) { throw "zlib import lib not produced" }
           Copy-Item $lib.FullName "build/zlib-inst/lib/zlib.lib" -Force
           Write-Host "Built out/zlib1.dll from $($dll.Name), import lib: $($lib.Name)"
@@ -60,7 +76,7 @@ jobs:
         run: |
           $ver = "${{ inputs.curl_version }}"
           $url = "https://curl.se/download/curl-$ver.tar.gz"
-          Invoke-WebRequest -Uri $url -OutFile "build/curl.tar.gz"
+          curl.exe -fsSL -o "build/curl.tar.gz" $url
           tar -xzf "build/curl.tar.gz" -C build
           $src = Resolve-Path "build/curl-$ver"
           cmake -S $src -B build/curl-build -G Ninja `
@@ -71,7 +87,6 @@ jobs:
             -DCURL_USE_SCHANNEL=ON `
             -DCURL_USE_OPENSSL=OFF `
             -DCURL_USE_LIBPSL=OFF `
-            -DCURL_USE_LIBIDN2=OFF `
             -DUSE_NGHTTP2=OFF `
             -DCURL_BROTLI=OFF `
             -DCURL_ZSTD=OFF `
@@ -87,9 +102,11 @@ jobs:
       - name: Build libmpg123.dll (x86 MSVC)
         run: |
           $ver = "${{ inputs.mpg123_version }}"
-          $url = "https://sourceforge.net/projects/mpg123/files/mpg123/$ver/mpg123-$ver.tar.bz2/download"
-          Invoke-WebRequest -Uri $url -OutFile "build/mpg123.tar.bz2"
-          tar -xjf "build/mpg123.tar.bz2" -C build
+          $url = "https://www.mpg123.de/download/mpg123-$ver.tar.bz2"
+          curl.exe -fsSL -o "build/mpg123.tar.bz2" $url
+          # Use 7z (preinstalled on windows-latest) for reliable bzip2+tar extraction.
+          7z x -y "build/mpg123.tar.bz2" -obuild | Out-Null
+          7z x -y "build/mpg123-$ver.tar" -obuild | Out-Null
           $src = Resolve-Path "build/mpg123-$ver/ports/cmake"
           cmake -S $src -B build/mpg123-build -G Ninja `
             -DCMAKE_BUILD_TYPE=Release `
@@ -109,7 +126,16 @@ jobs:
           foreach ($f in Get-ChildItem out/*.dll) {
             Write-Host "=== $($f.Name) ($($f.Length) bytes) ==="
             dumpbin /headers $f.FullName | Select-String "machine"
-            dumpbin /dependents $f.FullName
+            $deps = dumpbin /dependents $f.FullName
+            $deps
+            if ($f.Name -eq "libcurl.dll") {
+              if (-not ($deps -match "zlib1\.dll")) {
+                throw "libcurl.dll does not import zlib1.dll!"
+              }
+              if ($deps -match "libz\.dll|libssl|libcrypto|libgcc|libstdc\+\+") {
+                throw "libcurl.dll has unexpected dependency!"
+              }
+            }
           }
 
       - name: Upload built DLLs
