@@ -106,7 +106,7 @@ jobs:
           curl.exe -fsSL -o "build/mpg123.tar.bz2" $url
           # Use 7z (preinstalled on windows-latest) for reliable bzip2+tar extraction.
           7z x -y "build/mpg123.tar.bz2" -obuild | Out-Null
-          7z x -y "build/mpg123-$ver.tar" -obuild | Out-Null
+          7z x -y "build/mpg123.tar" -obuild | Out-Null
           $src = Resolve-Path "build/mpg123-$ver/ports/cmake"
           cmake -S $src -B build/mpg123-build -G Ninja `
             -DCMAKE_BUILD_TYPE=Release `
