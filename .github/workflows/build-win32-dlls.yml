@@ -1,0 +1,119 @@
+name: Build Win32 MSVC DLLs (zlib, curl Schannel, mpg123)
+
+on:
+  workflow_dispatch:
+    inputs:
+      zlib_version:
+        description: "zlib version"
+        required: true
+        default: "1.4"
+      curl_version:
+        description: "curl version"
+        required: true
+        default: "8.24.0"
+      mpg123_version:
+        description: "mpg123 version"
+        required: true
+        default: "1.34.1"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Set up 32-bit MSVC (x86)
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x86
+
+      - name: Create build workspace
+        run: |
+          New-Item -ItemType Directory -Force -Path build, out | Out-Null
+
+      - name: Build zlib1.dll (x86 MSVC)
+        run: |
+          $ver = "${{ inputs.zlib_version }}"
+          $url = "https://zlib.net/zlib-$ver.tar.gz"
+          Invoke-WebRequest -Uri $url -OutFile "build/zlib.tar.gz"
+          tar -xzf "build/zlib.tar.gz" -C build
+          $src = Resolve-Path "build/zlib-$ver"
+          cmake -S $src -B build/zlib-build -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DBUILD_SHARED_LIBS=ON `
+            -DZLIB_BUILD_EXAMPLES=OFF `
+            -DCMAKE_SHARED_LIBRARY_PREFIX="" `
+            -DCMAKE_INSTALL_PREFIX="$PWD/build/zlib-inst"
+          cmake --build build/zlib-build --config Release
+          cmake --install build/zlib-build --config Release
+          $dll = Get-ChildItem -Path build/zlib-build, build/zlib-inst -Recurse -Filter "*.dll" | Select-Object -First 1
+          if (-not $dll) { throw "zlib DLL not produced" }
+          Copy-Item $dll.FullName "out/zlib1.dll" -Force
+          $lib = Get-ChildItem -Path build/zlib-build, build/zlib-inst -Recurse -Filter "*.lib" |
+            Where-Object { $_.Name -notmatch "static" } | Select-Object -First 1
+          if (-not $lib) { throw "zlib import lib not produced" }
+          Copy-Item $lib.FullName "build/zlib-inst/lib/zlib.lib" -Force
+          Write-Host "Built out/zlib1.dll from $($dll.Name), import lib: $($lib.Name)"
+
+      - name: Build libcurl.dll (x86 MSVC, Schannel + shared zlib1.dll)
+        run: |
+          $ver = "${{ inputs.curl_version }}"
+          $url = "https://curl.se/download/curl-$ver.tar.gz"
+          Invoke-WebRequest -Uri $url -OutFile "build/curl.tar.gz"
+          tar -xzf "build/curl.tar.gz" -C build
+          $src = Resolve-Path "build/curl-$ver"
+          cmake -S $src -B build/curl-build -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DBUILD_SHARED_LIBS=ON `
+            -DBUILD_CURL_EXE=OFF `
+            -DBUILD_TESTING=OFF `
+            -DCURL_USE_SCHANNEL=ON `
+            -DCURL_USE_OPENSSL=OFF `
+            -DCURL_USE_LIBPSL=OFF `
+            -DCURL_USE_LIBIDN2=OFF `
+            -DUSE_NGHTTP2=OFF `
+            -DCURL_BROTLI=OFF `
+            -DCURL_ZSTD=OFF `
+            -DCURL_ZLIB=ON `
+            -DZLIB_INCLUDE_DIR="$PWD/build/zlib-inst/include" `
+            -DZLIB_LIBRARY="$PWD/build/zlib-inst/lib/zlib.lib"
+          cmake --build build/curl-build --config Release
+          $dll = Get-ChildItem -Path build/curl-build -Recurse -Filter "libcurl*.dll" | Select-Object -First 1
+          if (-not $dll) { throw "libcurl DLL not produced" }
+          Copy-Item $dll.FullName "out/libcurl.dll" -Force
+          Write-Host "Built out/libcurl.dll from $($dll.Name)"
+
+      - name: Build libmpg123.dll (x86 MSVC)
+        run: |
+          $ver = "${{ inputs.mpg123_version }}"
+          $url = "https://sourceforge.net/projects/mpg123/files/mpg123/$ver/mpg123-$ver.tar.bz2/download"
+          Invoke-WebRequest -Uri $url -OutFile "build/mpg123.tar.bz2"
+          tar -xjf "build/mpg123.tar.bz2" -C build
+          $src = Resolve-Path "build/mpg123-$ver/ports/cmake"
+          cmake -S $src -B build/mpg123-build -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DBUILD_SHARED_LIBS=ON `
+            -DBUILD_LIBOUT123=OFF `
+            -DBUILD_LIBSYN123=OFF `
+            -DBUILD_PROGRAMS=OFF `
+            -DCHECK_MODULES=OFF
+          cmake --build build/mpg123-build --config Release
+          $dll = Get-ChildItem -Path build/mpg123-build -Recurse -Filter "*mpg123*.dll" | Select-Object -First 1
+          if (-not $dll) { throw "libmpg123 DLL not produced" }
+          Copy-Item $dll.FullName "out/libmpg123.dll" -Force
+          Write-Host "Built out/libmpg123.dll from $($dll.Name)"
+
+      - name: Inspect DLL dependencies (verify no MinGW/OpenSSL clutter)
+        run: |
+          foreach ($f in Get-ChildItem out/*.dll) {
+            Write-Host "=== $($f.Name) ($($f.Length) bytes) ==="
+            dumpbin /headers $f.FullName | Select-String "machine"
+            dumpbin /dependents $f.FullName
+          }
+
+      - name: Upload built DLLs
+        uses: actions/upload-artifact@v4
+        with:
+          name: ois-update-win32-dlls
+          path: out/*.dll

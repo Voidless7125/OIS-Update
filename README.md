@@ -1,45 +1,31 @@
-# ARCHIVING
+# Objects in Space — Updated 32-Bit DLLs (OIS-Update)
 
-I will be working with https://github.com/l33way/ois-patcher to implement this into that repo. You can still use this repo, but no further updates will be done to this repo. Happy flying everyone!
+A community-maintained set of newer 32-bit DLLs for *Objects in Space*. The game shipped in 2018 with older runtime libraries, and this pack swaps in newer, cleaner builds where we can — without needing the game's source code.
 
-# Objects in Space - Modernized 32-Bit Dependencies & Community Patch
-
-A community-maintained package of modernized 32-bit runtime dependencies and automated deployment scripts for Objects in Space. This package addresses outdated and vulnerable libraries, trims a set of dependency files the game never actually needed, and offers an optional Windows Firewall configuration to reduce the exposure of one legacy networking component that can't be fully replaced without the game's source.
+> **Tip:** The easiest way to install these is through [**ois-patcher**](https://github.com/l33way/ois-patcher) (or the [pre-release fork](https://github.com/Voidless7125/ois-patcher)), which applies these DLLs alongside the bugfixes, backs up your originals, and lets you undo everything anytime.
 
 ---
 
-## What This Patch Does
+## What's Inside
 
-* Updates core dependencies with modern, patched 32-bit builds — cURL, zlib, SQLite, libtiff, libvorbis, libmpg123, FMOD, OpenAL, and libwebsockets.
-* Rebuilds `libcurl.dll` from source against Windows' native TLS (Schannel) instead of bundling a third-party OpenSSL for it, which removes ten supporting files the previous packaging approach pulled in unnecessarily.
-* Verifies every installed file against a SHA256 manifest before and after copying.
-* Includes an opt-in script to restrict inbound network exposure for the one component (`libwebsockets`) that can't be fully modernized without recompiling the game from source.
+- Newer 32-bit builds of **FMOD (2.03.16)**, **SQLite (3.55.0)**, **cURL (8.21.0, Schannel)**, **zlib (1.3.2)**, **OpenAL Soft (1.25.2)**, **libtiff (4.7.2)**, **libmpg123 (1.33.7)**, **libvorbis (1.3.7)**, and **libwebsockets (2.4.2)**.
+- **No extra MinGW runtime clutter:** `libcurl.dll` is built against Windows' built-in TLS (Schannel), so the 10 extra MinGW/OpenSSL DLLs from older releases are gone.
+- **Note on FMOD 2.03.16:** FMOD 2.02+ changed `FMOD_System_Create` to take a `headerversion` argument. If you're using `ois-patcher` (v0.4.3-PR_0.1+), its runtime shim handles this automatically so audio works right out of the box!
+- Every file is checked against `manifest.txt` (SHA-256) before and after copying.
 
-Full technical detail, including exactly which files changed and why, is in [SECURITY.md](SECURITY.md).
-
----
-
-## Installation Instructions
-
-1. Download the latest release, or download this repository as a zip archive.
-2. Extract the entire archive to a folder on your computer such as your Desktop. Do not run the script directly from inside the compressed zip file.
-3. Double-click **Patch_OIS.bat**.
-4. Follow the on-screen prompts:
-   * The script will locate your default Steam installation of Objects in Space.
-   * It will copy the required DLLs and remove files that are no longer needed (see [SECURITY.md](SECURITY.md) for exactly which ones and why — some are restored from a backup if Steam reverts them, others are removed outright).
-   * You will be given a prompt to apply recommended Windows Firewall rules for added security.
+See [SECURITY.md](SECURITY.md) for the full version table and notes on what's included or left alone.
 
 ---
 
-## Antivirus & Windows Security Notes
+## How to Install
 
-* This package no longer ships any MinGW-runtime files (`libwinpthread-1.dll`, `libgcc_s_dw2-1.dll`, and others) — those were artifacts of an earlier build approach and have been removed entirely. Some Windows 11 installs with Smart App Control enabled would silently block those unsigned files, surfacing as a "Bad Image" or "part of this app has been blocked" error; that failure mode should no longer occur with this release.
-* If your security software flags anything else in this package, please check the SHA256 against `manifest.txt` before assuming it's a false positive, and report it on the Steam discussion thread linked below either way.
-* **Firewall Implementation:** the batch script uses a native PowerShell process to configure firewall rules without dropping any temporary executable files on your system.
+Run [**ois-patcher**](https://github.com/l33way/ois-patcher) (or its GUI launcher `ois_launcher.py`). It finds your game install, backs up your original DLLs, checks every file against `manifest.txt` (SHA-256), and lets you undo everything anytime.
+
+*(If you run Steam's **Verify integrity of game files**, Steam puts the 2018 DLLs back — just re-run `ois-patcher` to reapply.)*
 
 ---
 
-## Community and Support
+## Community & Support
 
-If you experience game crashes, bugs, or deployment issues after applying the patch, please check the Steam Community Discussions for Objects in Space to report them or seek help from other players.
-https://steamcommunity.com/app/824070/discussions/0/573795849686060451/
+This is a hobby project by players, for players — not an official Flat Earth Games release.
+If you run into crashes, audio quirks, or install issues, drop by the [Steam discussion thread](https://steamcommunity.com/app/824070/discussions/0/573795849686060451/) or open an issue on [GitHub](https://github.com/l33way/ois-patcher/issues).
