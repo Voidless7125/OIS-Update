@@ -128,7 +128,7 @@ jobs:
           Copy-Item $dll.FullName "out/libmpg123.dll" -Force
           Write-Host "Built out/libmpg123.dll from $($dll.Name)"
 
-      - name: Build websockets.dll (x86 MSVC, libwebsockets v5 static + ABI shim, no OpenSSL)
+      - name: Build websockets.dll (x86 MSVC, libwebsockets v5 static + Schannel + ABI shim, no OpenSSL)
         run: |
           $tag = "${{ inputs.lws_version }}"
           $ver = $tag.TrimStart("v")
@@ -136,11 +136,14 @@ jobs:
           curl.exe -fsSL -o "build/lws.tar.gz" $url
           tar -xzf "build/lws.tar.gz" -C build
           $src = Resolve-Path "build/libwebsockets-$ver"
+          # libwebsockets v5.1.0 enables native Windows Schannel TLS automatically on MSVC
+          # (no OpenSSL required). Disable /WX so C4018 in lws-genaes.c does not fail the build.
           cmake -S $src -B build/lws-build -G Ninja `
             -DCMAKE_BUILD_TYPE=Release `
+            -DDISABLE_WERROR=ON `
+            -DCMAKE_C_FLAGS="/wd4018" `
             -DLWS_WITH_STATIC=ON `
             -DLWS_WITH_SHARED=OFF `
-            -DLWS_WITH_SSL=OFF `
             -DLWS_WITH_ZLIB=OFF `
             -DLWS_WITHOUT_EXTENSIONS=ON `
             -DLWS_WITHOUT_TESTAPPS=ON `
@@ -149,8 +152,11 @@ jobs:
             -DLWS_WITHOUT_TEST_CLIENT=ON `
             -DLWS_WITH_PLUGINS=OFF `
             -DCMAKE_INSTALL_PREFIX="$PWD/build/lws-inst"
+          if ($LASTEXITCODE -ne 0) { throw "libwebsockets cmake configure failed" }
           cmake --build build/lws-build --config Release
+          if ($LASTEXITCODE -ne 0) { throw "libwebsockets build failed" }
           cmake --install build/lws-build --config Release
+          if ($LASTEXITCODE -ne 0) { throw "libwebsockets install failed" }
           $lib = Get-ChildItem -Path build/lws-inst/lib, build/lws-build/lib -Filter "websockets*.lib" -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $lib) { throw "libwebsockets static lib not produced" }
           Write-Host "Built static lib: $($lib.FullName)"
@@ -159,9 +165,9 @@ jobs:
             "websockets_shim/websockets_shim.c" `
             /Fe:"out/websockets.dll" `
             /link /DEF:"websockets_shim/websockets_shim.def" `
-            "$($lib.FullName)" ws2_32.lib iphlpapi.lib
+            "$($lib.FullName)" ws2_32.lib iphlpapi.lib crypt32.lib secur32.lib bcrypt.lib ncrypt.lib
           if ($LASTEXITCODE -ne 0) { throw "websockets.dll shim compile/link failed" }
-          Write-Host "Built out/websockets.dll (libwebsockets $tag + ABI shim, no OpenSSL)"
+          Write-Host "Built out/websockets.dll (libwebsockets $tag + Schannel + ABI shim, no OpenSSL)"
 
       - name: Inspect DLL dependencies (verify no MinGW/OpenSSL clutter)
         run: |
