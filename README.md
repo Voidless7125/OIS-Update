@@ -9,7 +9,7 @@ A community-maintained set of newer 32-bit DLLs for *Objects in Space*. The game
 ## What's Inside
 
 - Newer 32-bit builds of **FMOD (2.03.16)**, **SQLite (3.55.0)**, **cURL (8.24.0, Schannel)**, **zlib (1.4)**, **OpenAL Soft (1.25.2)**, **libtiff (4.7.2)**, **libmpg123 (1.34.1)**, **libvorbis (1.3.7)**, and **libwebsockets (5.1.0, Schannel + ABI shim)**.
-- **No extra MinGW or OpenSSL runtime dependencies:** Both `libcurl.dll` and `websockets.dll` are built against Windows' built-in TLS (Schannel), so neither pulls in MinGW DLLs or OpenSSL.
+- **No extra MinGW or OpenSSL DLLs:** Both `libcurl.dll` and `websockets.dll` use Windows' built-in TLS (Schannel), so `libssl-1_1.dll`, `libcrypto-1_1.dll`, and all older MinGW runtime DLLs are completely gone.
 - **Note on FMOD 2.03.16:** Requires `ois-patcher` (`v0.4.3-PR_0.1+`) for its automatic `FMOD_System_Create` runtime shim.
 - Every file is checked against `manifest.txt` (SHA-256) before and after copying.
 

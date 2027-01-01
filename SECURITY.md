@@ -19,7 +19,7 @@ This is a hobby project by players, for players — not a commercial security pr
 | **libmpg123** (`libmpg123.dll`) | 1.20.1 | **1.34.1** | Built with MSVC CI from official source |
 | **libvorbis** (`libvorbis.dll`) | 1.3.4 | **1.3.7** | Latest stable release |
 | **libwebsockets** (`websockets.dll`) | 2.1.0 | **5.1.0** | Static MSVC CI build (native Schannel TLS) + 14-function ABI shim |
-| **OpenSSL** (`libcrypto-1_1` / `libssl-1_1`) | 1.1.0c | **1.1.1zh** | No longer imported by `websockets.dll` or `libcurl.dll` |
+| **OpenSSL** (`libcrypto-1_1` / `libssl-1_1`) | 1.1.0c | **Removed** | No longer bundled — nothing in the game or pack imports OpenSSL |
 
 ---
 
@@ -28,7 +28,7 @@ This is a hobby project by players, for players — not a commercial security pr
 - **Why cURL uses Windows Schannel:** Older versions of this pack used a MinGW cURL build that dragged in 10 extra DLLs (`libcrypto-3.dll`, `libgcc_s_dw2-1.dll`, `libwinpthread-1.dll`, etc.), which sometimes tripped Windows 11 Smart App Control. Rebuilding cURL against Schannel drops all 10 extras and gets TLS updates straight from Windows Update.
 - **Shared `zlib1.dll`:** Both `libcocos2d.dll` and `libcurl.dll` import `zlib1.dll`. If you ever rebuild cURL or zlib yourself, make sure the DLL name stays `zlib1.dll` (not `z.dll`).
 - **FMOD 2.03.16 (requires `ois-patcher`):** FMOD 2.02+ added a second `headerversion` parameter to `FMOD_System_Create`. Without `ois-patcher`'s runtime shim (`fix_fmod_system_create_compat`), the game still launches but audio stays silent. You **must** install this pack through `ois-patcher` (`v0.4.3-PR_0.1+`).
-- **`libwebsockets` 5.1.0 & OpenSSL 1.1.1:** Neither `ois.exe` nor `ois_server.exe` imports any `WebSocket` / `SocketIO` symbols from `libcocos2d.dll` (or OpenSSL directly). `websockets.dll` is now statically built from `libwebsockets v5.1.0` with native Windows Schannel TLS behind a 14-function C ABI shim (`websockets_shim/`). As a result, `libssl-1_1.dll` and `libcrypto-1_1.dll` are no longer imported by anything in the game or this pack.
+- **`libwebsockets` 5.1.0 (no OpenSSL):** Neither `ois.exe` nor `ois_server.exe` imports any `WebSocket` / `SocketIO` symbols from `libcocos2d.dll` (or OpenSSL directly). `websockets.dll` is statically built from `libwebsockets v5.1.0` with native Windows Schannel TLS behind a 14-function C ABI shim (`websockets_shim/`). As a result, `libssl-1_1.dll` and `libcrypto-1_1.dll` (OpenSSL 1.1.1) have been removed from this pack.
 - **Not bundled on purpose:** `steam_api.dll` (Valve's binary; Steam manages its own copy) and `iconv.dll` (unused stock file, left alone).
 
 ---
