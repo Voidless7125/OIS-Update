@@ -75,12 +75,25 @@ emit() {
     local scope="$1"
     local rel_path="$2"
     local full_path="$3"
-    local digest
+    local digest=""
+    local note=""
 
-    if ! digest="$(hash_file "$full_path")"; then
-        echo "[ERROR] Could not hash: $rel_path" >&2
-        FAIL_COUNT=$((FAIL_COUNT + 1))
-        return 0
+    # If git-lfs isn't installed, tracked files are ~130-byte pointer files;
+    # emit the real LFS object's sha256 so downloaders fetch the actual binary
+    # instead of accepting the pointer text as valid.
+    local fsize
+    fsize="$(wc -c < "$full_path" | tr -d ' ')"
+    if [[ "$fsize" -le 1024 ]] && head -n 1 "$full_path" | tr -d '\r' | grep -qx 'version https://git-lfs.github.com/spec/v1'; then
+        digest="$(awk -F: '/^oid sha256:/{gsub(/\r/,"",$2); print tolower($2); exit}' "$full_path")"
+        note=" (LFS oid)"
+    fi
+
+    if [[ -z "$digest" ]]; then
+        if ! digest="$(hash_file "$full_path")"; then
+            echo "[ERROR] Could not hash: $rel_path" >&2
+            FAIL_COUNT=$((FAIL_COUNT + 1))
+            return 0
+        fi
     fi
     if [[ -z "$digest" ]]; then
         echo "[ERROR] Empty hash for: $rel_path" >&2
@@ -94,7 +107,7 @@ emit() {
     else
         TOOL_COUNT=$((TOOL_COUNT + 1))
     fi
-    printf '  %-4s  %s...  %s\n' "$scope" "${digest:0:16}" "$rel_path"
+    printf '  %-4s  %s...  %s%s\n' "$scope" "${digest:0:16}" "$rel_path" "$note"
 }
 
 shopt -s nullglob
