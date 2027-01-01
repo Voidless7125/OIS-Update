@@ -1,0 +1,16 @@
+LIBRARY websockets
+EXPORTS
+    lws_set_log_level=ois_lws_set_log_level
+    lws_create_context=ois_lws_create_context
+    lws_context_destroy=ois_lws_context_destroy
+    lws_create_vhost=ois_lws_create_vhost
+    lws_client_connect_via_info=ois_lws_client_connect_via_info
+    lws_service=ois_lws_service
+    lws_get_protocol=ois_lws_get_protocol
+    lws_write=ois_lws_write
+    lws_callback_on_writable=ois_lws_callback_on_writable
+    lws_remaining_packet_payload=ois_lws_remaining_packet_payload
+    lws_wsi_user=ois_lws_wsi_user
+    lws_is_final_fragment=ois_lws_is_final_fragment
+    lws_frame_is_binary=ois_lws_frame_is_binary
+    lws_extension_callback_pm_deflate=ois_lws_extension_callback_pm_deflate

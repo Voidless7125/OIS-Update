@@ -10,11 +10,11 @@ This is a hobby project by players, for players — not a commercial security pr
 | **Cocos2d-x** (`libcocos2d.dll`) | 3.15.1 | 3.15.1 | Unchanged |
 | **FMOD** (`fmod.dll`) | 1.04 | **2.03.16** | Needs `ois-patcher`'s `FMOD_System_Create` shim for audio |
 | **SQLite** (`sqlite3.dll`) | 3.7.15.1 | **3.55.0** | Official win-x86 build from sqlite.org |
-| **cURL** (`libcurl.dll`) | 7.52.1 | **8.21.0** | Built against Windows Schannel + shared `zlib1.dll` |
-| **zlib** (`zlib1.dll`) | 1.2.5 | **1.3.2** | Shared by `libcocos2d.dll` and `libcurl.dll` |
+| **cURL** (`libcurl.dll`) | 7.52.1 | **8.24.0** | Built against Windows Schannel + shared `zlib1.dll` (MSVC CI) |
+| **zlib** (`zlib1.dll`) | 1.2.5 | **1.4** | Shared by `libcocos2d.dll` and `libcurl.dll` (MSVC CI) |
 | **OpenAL Soft** (`OpenAL32.dll`) | 1.16.0 | **1.25.2** | Official release binary (not debug) |
 | **libtiff** (`libtiff.dll`) | 4.0.3 | **4.7.2** | Stock image parser |
-| **libmpg123** (`libmpg123.dll`) | 1.20.1 | **1.33.7** | Latest prebuilt win32 release from mpg123.de |
+| **libmpg123** (`libmpg123.dll`) | 1.20.1 | **1.34.1** | Built with MSVC CI from official source |
 | **libvorbis** (`libvorbis.dll`) | 1.3.4 | **1.3.7** | Latest stable release |
 | **libwebsockets** (`websockets.dll`) | 2.1.0 | **2.4.2** | Newest ABI-compatible drop-in |
 | **OpenSSL** (`libcrypto-1_1` / `libssl-1_1`) | 1.1.0c | **1.1.1zh** | Community backport, used by `libwebsockets` only |
@@ -48,7 +48,7 @@ Both `ois-patcher` and `Patch_OIS.bat` check these hashes before and after copyi
 certutil -hashfile "sqlite3.dll" SHA256
 ```
 
-After updating any files in the pack, run `Make_Manifest.bat` to refresh `manifest.txt`.
+After updating any files in the pack, run `Make_Manifest.bat` (Windows) or `./make_manifest.sh` (Linux/macOS) to refresh `manifest.txt`.
 
 ---
 
