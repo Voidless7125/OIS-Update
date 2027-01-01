@@ -28,7 +28,7 @@ jobs:
         shell: pwsh
     steps:
       - name: Checkout repository (for websockets_shim)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up 32-bit MSVC (x86)
         uses: ilammy/msvc-dev-cmd@v1
@@ -219,7 +219,7 @@ jobs:
           }
 
       - name: Upload built DLLs
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ois-update-win32-dlls
           path: out/*.dll
